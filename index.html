@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Administração Contábil</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d2e;
+            --bg-card: #222640;
+            --bg-input: #2a2f4a;
+            --text-primary: #e8e8f0;
+            --text-secondary: #9a9ab0;
+            --accent-green: #00d4aa;
+            --accent-green-dim: rgba(0, 212, 170, 0.15);
+            --accent-red: #ff4d6a;
+            --accent-red-dim: rgba(255, 77, 106, 0.15);
+            --accent-blue: #4d79ff;
+            --accent-blue-dim: rgba(77, 121, 255, 0.15);
+            --accent-yellow: #ffc14d;
+            --accent-yellow-dim: rgba(255, 193, 77, 0.15);
+            --border-color: #2e3350;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-blue); }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header h1 small {
+            display: block;
+            font-size: 12px;
+            font-weight: 400;
+            -webkit-text-fill-color: var(--text-secondary);
+        }
+
+        .header-date {
+            color: var(--text-secondary);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 30px 40px;
+        }
+
+        /* ===== TABS ===== */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            background: var(--bg-secondary);
+            padding: 6px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 30px;
+            width: fit-content;
+        }
+
+        .tab-btn {
+            padding: 10px 24px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: var(--bg-input);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(77, 121, 255, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== SUMMARY CARDS ===== */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow);
+        }
+
+        .summary-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+        }
+
+        .summary-card.receitas::before { background: var(--accent-green); }
+        .summary-card.despesas::before { background: var(--accent-red); }
+        .summary-card.saldo::before { background: var(--accent-blue); }
+        .summary-card.transacoes::before { background: var(--accent-yellow); }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 16px;
+        }
+
+        .receitas .card-icon { background: var(--accent-green-dim); }
+        .despesas .card-icon { background: var(--accent-red-dim); }
+        .saldo .card-icon { background: var(--accent-blue-dim); }
+        .transacoes .card-icon { background: var(--accent-yellow-dim); }
+
+        .card-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .receitas .card-value { color: var(--accent-green); }
+        .despesas .card-value { color: var(--accent-red); }
+        .saldo .card-value { color: var(--accent-blue); }
+        .transacoes .card-value { color: var(--accent-yellow); }
+
+        /* ===== CHARTS SECTION ===== */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-card h3 span {
+            font-size: 18px;
+        }
+
+        /* Bar Chart */
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            height: 200px;
+            padding-top: 10px;
+        }
+
+        .bar-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .bar-wrapper {
+            width: 100%;
+            display: flex;
+            gap: 4px;
+            align-items: flex-end;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .bar {
+            width: 18px;
+            border-radius: 6px 6px 2px 2px;
+            min-height: 4px;
+            transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+
+        .bar.receita { background: linear-gradient(180deg, var(--accent-green), rgba(0, 212, 170, 0.5)); }
+        .bar.despesa { background: linear-gradient(180deg, var(--accent-red), rgba(255, 77, 106, 0.5)); }
+
+        .bar-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        /* Donut Chart */
+        .donut-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .donut-chart {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut-center {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            background: var(--bg-card);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .donut-center .label {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .donut-center .value {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--accent-blue);
+        }
+
+        .donut-legend {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+
+        .legend-item .left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.green { background: var(--accent-green); }
+        .legend-dot.red { background: var(--accent-red); }
+
+        .legend-item .pct {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* ===== FORM SECTION ===== */
+        .form-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .form-section h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 500;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px var(--accent-blue-dim);
+        }
+
+        .form-group input::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+
+        .form-group select option {
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+
+        .type-toggle {
+            display: flex;
+            gap: 8px;
+        }
+
+        .type-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .type-btn:hover {
+            border-color: var(--text-secondary);
+        }
+
+        .type-btn.active-receita {
+            border-color: var(--accent-green);
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .type-btn.active-despesa {
+            border-color: var(--accent-red);
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .btn-submit {
+            padding: 14px 40px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent-blue), #6c5ce7);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(77, 121, 255, 0.35);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* ===== TABLE SECTION ===== */
+        .table-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 30px;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .table-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            padding: 10px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            width: 220px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .filter-select {
+            padding: 10px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .filter-select option {
+            background: var(--bg-input);
+        }
+
+        .btn-clear {
+            padding: 10px 20px;
+            border: 1px solid var(--accent-red);
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s;
+        }
+
+        .btn-clear:hover {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .btn-export {
+            padding: 10px 20px;
+            border: 1px solid var(--accent-green);
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s;
+        }
+
+        .btn-export:hover {
+            background: var(--accent-green);
+            color: #fff;
+        }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            padding: 14px 24px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            background: rgba(0, 0, 0, 0.15);
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.3s;
+        }
+
+        thead th:hover {
+            color: var(--accent-blue);
+        }
+
+        thead th .sort-icon {
+            margin-left: 4px;
+            font-size: 10px;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: rgba(77, 121, 255, 0.05);
+        }
+
+        tbody td {
+            padding: 16px 24px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .type-badge {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .type-badge.receita {
+            background: var(--accent-green-dim);
+            color: var(--accent-green);
+        }
+
+        .type-badge.despesa {
+            background: var(--accent-red-dim);
+            color: var(--accent-red);
+        }
+
+        .category-badge {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--bg-input);
+            color: var(--text-secondary);
+        }
+
+        .amount-positive {
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        .amount-negative {
+            color: var(--accent-red);
+            font-weight: 700;
+        }
+
+        .btn-delete {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .btn-delete:hover {
+            background: var(--accent-red-dim);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .btn-edit {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            margin-right: 6px;
+        }
+
+        .btn-edit:hover {
+            background: var(--accent-blue-dim);
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+
+        .empty-state small {
+            font-size: 13px;
+            opacity: 0.6;
+        }
+
+        .table-footer {
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid var(--border-color);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .pagination {
+            display: flex;
+            gap: 6px;
+        }
+
+        .page-btn {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .page-btn:hover, .page-btn.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: #fff;
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 30px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: var(--shadow);
+        }
+
+        .modal h3 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal .form-group {
+            margin-bottom: 16px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn-cancel {
+            padding: 12px 24px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s;
+        }
+
+        .btn-cancel:hover {
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+
+        .btn-save {
+            padding: 12px 24px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent-blue), #6c5ce7);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: all 0.3s;
+        }
+
+        .btn-save:hover {
+            box-shadow: 0 6px 20px rgba(77, 121, 255, 0.3);
+        }
+
+        /* ===== TOAST ===== */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 14px 24px;
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: var(--shadow);
+            animation: slideIn 0.4s ease, fadeOut 0.4s ease 2.6s forwards;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.success {
+            background: var(--accent-green);
+            color: #fff;
+        }
+
+        .toast.error {
+            background: var(--accent-red);
+            color: #fff;
+        }
+
+        .toast.info {
+            background: var(--accent-blue);
+            color: #fff;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateX(50%); }
+        }
+
+        /* ===== REPORTS TAB ===== */
+        .report-filters {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .report-filters .form-group {
+            min-width: 160px;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .report-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+
+        .report-card h3 {
+            font-size: 16px;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+        }
+
+        .report-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+
+        .report-row:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            padding-top: 14px;
+            margin-top: 4px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .report-bar {
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 6px;
+            transition: width 0.6s ease;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .header {
+                padding: 16px 20px;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .container {
+                padding: 20px 16px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .table-controls {
+                width: 100%;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .bar-chart {
+                height: 150px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                width: 100%;
+            }
+
+            .tab-btn {
+                flex: 1;
+                text-align: center;
+                padding: 10px 12px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">₿</div>
+            <h1>ContaFácil <small>Sistema de Administração Contábil</small></h1>
+        </div>
+        <div class="header-date" id="headerDate"></div>
+    </header>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- MAIN -->
+    <div class="container">
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+            <button class="tab-btn" onclick="switchTab('lancamentos')">💰 Lançamentos</button>
+            <button class="tab-btn" onclick="switchTab('relatorios')">📋 Relatórios</button>
+        </div>
+
+        <!-- ===== DASHBOARD TAB ===== -->
+        <div class="tab-content active" id="tab-dashboard">
+            <!-- Summary Cards -->
+            <div class="summary-grid">
+                <div class="summary-card receitas">
+                    <div class="card-icon">📈</div>
+                    <div class="card-label">Total Receitas</div>
+                    <div class="card-value" id="totalReceitas">R$ 0,00</div>
+                </div>
+                <div class="summary-card despesas">
+                    <div class="card-icon">📉</div>
+                    <div class="card-label">Total Despesas</div>
+                    <div class="card-value" id="totalDespesas">R$ 0,00</div>
+                </div>
+                <div class="summary-card saldo">
+                    <div class="card-icon">💎</div>
+                    <div class="card-label">Saldo</div>
+                    <div class="card-value" id="saldo">R$ 0,00</div>
+                </div>
+                <div class="summary-card transacoes">
+                    <div class="card-icon">📝</div>
+                    <div class="card-label">Transações</div>
+                    <div class="card-value" id="totalTransacoes">0</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3><span>📊</span> Receitas vs Despesas (Últimos 6 meses)</h3>
+                    <div class="bar-chart" id="barChart"></div>
+                </div>
+                <div class="chart-card">
+                    <h3><span>🍩</span> Distribuição</h3>
+                    <div class="donut-container">
+                        <div class="donut-chart" id="donutChart">
+                            <div class="donut-center">
+                                <span class="label">Saldo</span>
+                                <span class="value" id="donutSaldo">0%</span>
+                            </div>
+                        </div>
+                        <div class="donut-legend">
+                            <div class="legend-item">
+                                <div class="left">
+                                    <div class="legend-dot green"></div>
+                                    <span>Receitas</span>
+                                </div>
+                                <span class="pct" id="pctReceitas">0%</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="left">
+                                    <div class="legend-dot red"></div>
+                                    <span>Despesas</span>
+                                </div>
+                                <span class="pct" id="pctDespesas">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="table-section">
+                <div class="table-header">
+                    <h2>🕐 Últimas Transações</h2>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Tipo</th>
+                                <th>Categoria</th>
+                                <th>Valor</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== LANÇAMENTOS TAB ===== -->
+        <div class="tab-content" id="tab-lancamentos">
+            <!-- Form -->
+            <div class="form-section">
+                <h2>➕ Novo Lançamento</h2>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Tipo</label>
+                    <div class="type-toggle">
+                        <button class="type-btn active-receita" id="btnReceita" onclick="setType('receita')">📈 Receita</button>
+                        <button class="type-btn" id="btnDespesa" onclick="setType('despesa')">📉 Despesa</button>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Descrição</label>
+                        <input type="text" id="inputDescricao" placeholder="Ex: Salário mensal">
+                    </div>
+                    <div class="form-group">
+                        <label>Valor (R$)</label>
+                        <input type="text" id="inputValor" placeholder="0,00" oninput="formatCurrency(this)">
+                    </div>
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <select id="inputCategoria">
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Data</label>
+                        <input type="date" id="inputData">
+                    </div>
+                </div>
+                <button class="btn-submit" onclick="addTransaction()">
+                    ✨ Adicionar Lançamento
+                </button>
+            </div>
+
+            <!-- Transactions Table -->
+            <div class="table-section">
+                <div class="table-header">
+                    <h2>📋 Todas as Transações</h2>
+                    <div class="table-controls">
+                        <input type="text" class="search-box" id="searchBox" placeholder="🔍 Buscar..." oninput="renderTransactions()">
+                        <select class="filter-select" id="filterType" onchange="renderTransactions()">
+                            <option value="todos">Todos</option>
+                            <option value="receita">Receitas</option>
+                            <option value="despesa">Despesas</option>
+                        </select>
+                        <select class="filter-select" id="filterMonth" onchange="renderTransactions()">
+                            <option value="todos">Todos os Meses</option>
+                        </select>
+                        <button class="btn-export" onclick="exportCSV()">📥 Exportar CSV</button>
+                        <button class="btn-clear" onclick="clearAll()">🗑️ Limpar Tudo</button>
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th onclick="sortTable('descricao')">Descrição <span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable('tipo')">Tipo <span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable('categoria')">Categoria <span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable('valor')">Valor <span class="sort-icon">↕</span></th>
+                                <th onclick="sortTable('data')">Data <span class="sort-icon">↕</span></th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fullTableBody">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-footer">
+                    <span id="tableInfo">Mostrando 0 transações</span>
+                    <div class="pagination" id="pagination"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RELATÓRIOS TAB ===== -->
+        <div class="tab-content" id="tab-relatorios">
+            <div class="report-filters">
+                <div class="form-group">
+                    <label>Mês de Referência</label>
+                    <input type="month" id="reportMonth" onchange="generateReport()">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button class="btn-submit" onclick="generateReport()" style="padding: 12px 24px;">📊 Gerar Relatório</button>
+                </div>
+            </div>
+
+            <div id="reportContent">
+                <div class="summary-grid" id="reportSummary"></div>
+                <div class="report-grid" id="reportGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <h3>✏️ Editar Lançamento</h3>
+            <div class="form-group">
+                <label>Descrição</label>
+                <input type="text" id="editDescricao">
+            </div>
+            <div class="form-group">
+                <label>Valor (R$)</label>
+                <input type="text" id="editValor" oninput="formatCurrency(this)">
+            </div>
+            <div class="form-group">
+                <label>Categoria</label>
+                <select id="editCategoria">
+                    <option value="Salário">Salário</option>
+                    <option value="Freelance">Freelance</option>
+                    <option value="Investimentos">Investimentos</option>
+                    <option value="Vendas">Vendas</option>
+                    <option value="Outros">Outros</option>
+                    <option value="Alimentação">Alimentação</option>
+                    <option value="Transporte">Transporte</option>
+                    <option value="Moradia">Moradia</option>
+                    <option value="Saúde">Saúde</option>
+                    <option value="Educação">Educação</option>
+                    <option value="Lazer">Lazer</option>
+                    <option value="Serviços">Serviços</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Data</label>
+                <input type="date" id="editData">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+                <button class="btn-save" onclick="saveEdit()">💾 Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA =====
+        let transactions = JSON.parse(localStorage.getItem('contabil_transactions')) || [];
+        let currentType = 'receita';
+        let currentSort = { field: 'data', direction: 'desc' };
+        let currentPage = 1;
+        let editingId = null;
+        const ITEMS_PER_PAGE = 10;
+
+        const categoriasReceita = ['Salário', 'Freelance', 'Investimentos', 'Vendas', 'Serviços', 'Outros'];
+        const categoriasDespesa = ['Alimentação', 'Transporte', 'Moradia', 'Saúde', 'Educação', 'Lazer', 'Serviços', 'Outros'];
+
+        // ===== INIT =====
+        function init() {
+            setHeaderDate();
+            setDefaultDate();
+            updateCategories();
+            updateDashboard();
+            renderTransactions();
+            generateReport();
+        }
+
+        function setHeaderDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('headerDate').textContent = '📅 ' + now.toLocaleDateString('pt-BR', options);
+        }
+
+        function setDefaultDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inputData').value = today;
+        }
+
+        // ===== TABS =====
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tab === 'dashboard') updateDashboard();
+            if (tab === 'relatorios') generateReport();
+        }
+
+        // ===== TYPE TOGGLE =====
+        function setType(type) {
+            currentType = type;
+            const btnR = document.getElementById('btnReceita');
+            const btnD = document.getElementById('btnDespesa');
+            btnR.className = 'type-btn' + (type === 'receita' ? ' active-receita' : '');
+            btnD.className = 'type-btn' + (type === 'despesa' ? ' active-despesa' : '');
+            updateCategories();
+        }
+
+        function updateCategories() {
+            const select = document.getElementById('inputCategoria');
+            const cats = currentType === 'receita' ? categoriasReceita : categoriasDespesa;
+            select.innerHTML = '<option value="">Selecione...</option>';
+            cats.forEach(c => {
+                select.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+        }
+
+        // ===== FORMAT =====
+        function formatCurrency(input) {
+            let v = input.value.replace(/\D/g, '');
+            v = (parseInt(v) / 100).toFixed(2);
+            v = v.replace('.', ',');
+            v = v.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (v === 'NaN') v = '';
+            input.value = v;
+        }
+
+        function parseCurrency(str) {
+            if (!str) return 0;
+            return parseFloat(str.replace(/\./g, '').replace(',', '.')) || 0;
+        }
+
+        function formatMoney(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function getMonthYear(dateStr) {
+            const d = new Date(dateStr + 'T00:00:00');
+            return d.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+        }
+
+        // ===== GENERATE ID =====
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // ===== ADD TRANSACTION =====
+        function addTransaction() {
+            const descricao = document.getElementById('inputDescricao').value.trim();
+            const valor = parseCurrency(document.getElementById('inputValor').value);
+            const categoria = document.getElementById('inputCategoria').value;
+            const data = document.getElementById('inputData').value;
+
+            if (!descricao) return showToast('Preencha a descrição!', 'error');
+            if (valor <= 0) return showToast('Informe um valor válido!', 'error');
+            if (!categoria) return showToast('Selecione uma categoria!', 'error');
+            if (!data) return showToast('Selecione a data!', 'error');
+
+            const transaction = {
+                id: generateId(),
+                tipo: currentType,
+                descricao,
+                valor,
+                categoria,
+                data,
+                createdAt: new Date().toISOString()
+            };
+
+            transactions.push(transaction);
+            saveData();
+            updateDashboard();
+            renderTransactions();
+            generateReport();
+
+            // Reset form
+            document.getElementById('inputDescricao').value = '';
+            document.getElementById('inputValor').value = '';
+            document.getElementById('inputCategoria').value = '';
+            setDefaultDate();
+
+            showToast(`${currentType === 'receita' ? '📈 Receita' : '📉 Despesa'} adicionada com sucesso!`, 'success');
+        }
+
+        // ===== DELETE =====
+        function deleteTransaction(id) {
+            if (!confirm('Tem certeza que deseja excluir este lançamento?')) return;
+            transactions = transactions.filter(t => t.id !== id);
+            saveData();
+            updateDashboard();
+            renderTransactions();
+            generateReport();
+            showToast('Lançamento excluído!', 'info');
+        }
+
+        // ===== EDIT =====
+        function openEdit(id) {
+            const t = transactions.find(tr => tr.id === id);
+            if (!t) return;
+            editingId = id;
+            document.getElementById('editDescricao').value = t.descricao;
+            document.getElementById('editValor').value = t.valor.toFixed(2).replace('.', ',');
+            document.getElementById('editData').value = t.data;
+            document.getElementById('editModal').classList.add('active');
+
+            const select = document.getElementById('editCategoria');
+            select.value = t.categoria;
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+            editingId = null;
+        }
+
+        function saveEdit() {
+            const idx = transactions.findIndex(t => t.id === editingId);
+            if (idx === -1) return;
+
+            const descricao = document.getElementById('editDescricao').value.trim();
+            const valor = parseCurrency(document.getElementById('editValor').value);
+            const categoria = document.getElementById('editCategoria').value;
+            const data = document.getElementById('editData').value;
+
+            if (!descricao || valor <= 0 || !categoria || !data) {
+                return showToast('Preencha todos os campos!', 'error');
+            }
+
+            transactions[idx].descricao = descricao;
+            transactions[idx].valor = valor;
+            transactions[idx].categoria = categoria;
+            transactions[idx].data = data;
+
+            saveData();
+            updateDashboard();
+            renderTransactions();
+            generateReport();
+            closeModal();
+            showToast('Lançamento atualizado!', 'success');
+        }
+
+        // ===== CLEAR ALL =====
+        function clearAll() {
+            if (!confirm('⚠️ Tem certeza que deseja excluir TODOS os lançamentos?\nEsta ação não pode ser desfeita.')) return;
+            transactions = [];
+            saveData();
+            updateDashboard();
+            renderTransactions();
+            generateReport();
+            showToast('Todos os lançamentos foram excluídos!', 'info');
+        }
+
+        // ===== SAVE =====
+        function saveData() {
+            localStorage.setItem('contabil_transactions', JSON.stringify(transactions));
+        }
+
+        // ===== UPDATE DASHBOARD =====
+        function updateDashboard() {
+            const receitas = transactions.filter(t => t.tipo === 'receita').reduce((s, t) => s + t.valor, 0);
+            const despesas = transactions.filter(t => t.tipo === 'despesa').reduce((s, t) => s + t.valor, 0);
+            const saldo = receitas - despesas;
+
+            document.getElementById('totalReceitas').textContent = formatMoney(receitas);
+            document.getElementById('totalDespesas').textContent = formatMoney(despesas);
+            document.getElementById('saldo').textContent = formatMoney(saldo);
+            document.getElementById('totalTransacoes').textContent = transactions.length;
+
+            // Recent table
+            const recent = [...transactions].sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 5);
+            const tbody = document.getElementById('recentTableBody');
+
+            if (recent.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">📭</div><p>Nenhuma transação ainda</p><small>Adicione seu primeiro lançamento na aba "Lançamentos"</small></div></td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = recent.map(t => `
+                <tr>
+                    <td><strong>${t.descricao}</strong></td>
+                    <td><span class="type-badge ${t.tipo}">${t.tipo === 'receita' ? '📈 Receita' : '📉 Despesa'}</span></td>
+                    <td><span class="category-badge">${t.categoria}</span></td>
+                    <td class="${t.tipo === 'receita' ? 'amount-positive' : 'amount-negative'}">
+                        ${t.tipo === 'receita' ? '+' : '-'} ${formatMoney(t.valor)}
+                    </td>
+                    <td>${formatDate(t.data)}</td>
+                </tr>
+            `).join('');
+
+            // Bar Chart
+            renderBarChart();
+            // Donut Chart
+            renderDonutChart(receitas, despesas, saldo);
+        }
+
+        // ===== BAR CHART =====
+        function renderBarChart() {
+            const container = document.getElementById('barChart');
+            const months = [];
+            const now = new Date();
+
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                months.push({
+                    key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+                    label: d.toLocaleDateString('pt-BR', { month: 'short' })
+                });
+            }
+
+            let maxVal = 1;
+            const data = months.map(m => {
+                const rec = transactions.filter(t => t.tipo === 'receita' && t.data.startsWith(m.key)).reduce((s, t) => s + t.valor, 0);
+                const desp = transactions.filter(t => t.tipo === 'despesa' && t.data.startsWith(m.key)).reduce((s, t) => s + t.valor, 0);
+                if (rec > maxVal) maxVal = rec;
+                if (desp > maxVal) maxVal = desp;
+                return { ...m, receita: rec, despesa: desp };
+            });
+
+            container.innerHTML = data.map(d => {
+                const hRec = Math.max((d.receita / maxVal) * 100, 4);
+                const hDesp = Math.max((d.despesa / maxVal) * 100, 4);
+                return `
+                    <div class="bar-group">
+                        <div class="bar-wrapper">
+                            <div class="bar receita" style="height: ${hRec}%" title="Receitas: ${formatMoney(d.receita)}"></div>
+                            <div class="bar despesa" style="height: ${hDesp}%" title="Despesas: ${formatMoney(d.despesa)}"></div>
+                        </div>
+                        <span class="bar-label">${d.label}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ===== DONUT CHART =====
+        function renderDonutChart(receitas, despesas, saldo) {
+            const total = receitas + despesas;
+            if (total === 0) {
+                document.getElementById('donutChart').style.background = 'var(--bg-input)';
+                document.getElementById('donutSaldo').textContent = '0%';
+                document.getElementById('pctReceitas').textContent = '0%';
+                document.getElementById('pctDespesas').textContent = '0%';
+                return;
+            }
+
+            const pctRec = (receitas / total) * 100;
+            const pctDesp = (despesas / total) * 100;
+            const saldoPct = total > 0 ? ((saldo / total) * 100).toFixed(0) : 0;
+
+            document.getElementById('donutChart').style.background =
+                `conic-gradient(var(--accent-green) 0% ${pctRec}%, var(--accent-red) ${pctRec}% 100%)`;
+            document.getElementById('donutSaldo').textContent = saldoPct + '%';
+            document.getElementById('pctReceitas').textContent = pctRec.toFixed(1) + '%';
+            document.getElementById('pctDespesas').textContent = pctDesp.toFixed(1) + '%';
+        }
+
+        // ===== RENDER TRANSACTIONS =====
+        function renderTransactions() {
+            const search = document.getElementById('searchBox').value.toLowerCase();
+            const filterType = document.getElementById('filterType').value;
+            const filterMonth = document.getElementById('filterMonth').value;
+
+            let filtered = transactions.filter(t => {
+                const matchSearch = t.descricao.toLowerCase().includes(search) || t.categoria.toLowerCase().includes(search);
+                const matchType = filterType === 'todos' || t.tipo === filterType;
+                const matchMonth = filterMonth === 'todos' || t.data.startsWith(filterMonth);
+                return matchSearch && matchType && matchMonth;
+            });
+
+            // Sort
+            filtered.sort((a, b) => {
+                let aVal = a[currentSort.field];
+                let bVal = b[currentSort.field];
+                if (currentSort.field === 'valor') {
+                    aVal = parseFloat(aVal);
+                    bVal = parseFloat(bVal);
+                }
+                if (aVal < bVal) return currentSort.direction === 'asc' ? -1 : 1;
+                if (aVal > bVal) return currentSort.direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            // Update month filter
+            updateMonthFilter();
+
+            // Pagination
+            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const paginated = filtered.slice(start, start + ITEMS_PER_PAGE);
+
+            const tbody = document.getElementById('fullTableBody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">📭</div><p>Nenhuma transação encontrada</p><small>Adicione lançamentos ou ajuste os filtros</small></div></td></tr>`;
+            } else {
+                tbody.innerHTML = paginated.map(t => `
+                    <tr>
+                        <td><strong>${t.descricao}</strong></td>
+                        <td><span class="type-badge ${t.tipo}">${t.tipo === 'receita' ? '📈 Receita' : '📉 Despesa'}</span></td>
+                        <td><span class="category-badge">${t.categoria}</span></td>
+                        <td class="${t.tipo === 'receita' ? 'amount-positive' : 'amount-negative'}">
+                            ${t.tipo === 'receita' ? '+' : '-'} ${formatMoney(t.valor)}
+                        </td>
+                        <td>${formatDate(t.data)}</td>
+                        <td>
+                            <button class="btn-edit" onclick="openEdit('${t.id}')" title="Editar">✏️</button>
+                            <button class="btn-delete" onclick="deleteTransaction('${t.id}')" title="Excluir">🗑️</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Footer info
+            document.getElementById('tableInfo').textContent =
+                `Mostrando ${start + 1}-${Math.min(start + ITEMS_PER_PAGE, filtered.length)} de ${filtered.length} transações`;
+
+            // Pagination buttons
+            const pagContainer = document.getElementById('pagination');
+            let pagHTML = '';
+            if (totalPages > 1) {
+                pagHTML += `<button class="page-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹</button>`;
+                for (let i = 1; i <= totalPages; i++) {
+                    if (totalPages > 7 && Math.abs(i - currentPage) > 2 && i !== 1 && i !== totalPages) {
+                        if (i === currentPage - 3 || i === currentPage + 3) pagHTML += `<button class="page-btn" disabled>…</button>`;
+                        continue;
+                    }
+                    pagHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+                }
+                pagHTML += `<button class="page-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>›</button>`;
+            }
+            pagContainer.innerHTML = pagHTML;
+        }
+
+        function goToPage(page) {
+            const totalPages = Math.ceil(getFilteredCount() / ITEMS_PER_PAGE) || 1;
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTransactions();
+        }
+
+        function getFilteredCount() {
+            const search = document.getElementById('searchBox').value.toLowerCase();
+            const filterType = document.getElementById('filterType').value;
+            const filterMonth = document.getElementById('filterMonth').value;
+            return transactions.filter(t => {
+                const matchSearch = t.descricao.toLowerCase().includes(search) || t.categoria.toLowerCase().includes(search);
+                const matchType = filterType === 'todos' || t.tipo === filterType;
+                const matchMonth = filterMonth === 'todos' || t.data.startsWith(filterMonth);
+                return matchSearch && matchType && matchMonth;
+            }).length;
+        }
+
+        function updateMonthFilter() {
+            const select = document.getElementById('filterMonth');
+            const currentVal = select.value;
+            const months = new Set();
+            transactions.forEach(t => {
+                if (t.data) months.add(t.data.substring(0, 7));
+            });
+            const sortedMonths = [...months].sort().reverse();
+            select.innerHTML = '<option value="todos">Todos os Meses</option>';
+            sortedMonths.forEach(m => {
+                const [y, mo] = m.split('-');
+                const label = new Date(y, mo - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                select.innerHTML += `<option value="${m}" ${m === currentVal ? 'selected' : ''}>${label}</option>`;
+            });
+        }
+
+        // ===== SORT =====
+        function sortTable(field) {
+            if (currentSort.field === field) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.field = field;
+                currentSort.direction = 'asc';
+            }
+            renderTransactions();
+        }
+
+        // ===== EXPORT CSV =====
+        function exportCSV() {
+            if (transactions.length === 0) return showToast('Nenhuma transação para exportar!', 'error');
+
+            const headers = ['Tipo', 'Descrição', 'Categoria', 'Valor', 'Data'];
+            const rows = transactions.map(t => [
+                t.tipo,
+                `"${t.descricao}"`,
+                t.categoria,
+                t.valor.toFixed(2),
+                t.data
+            ]);
+
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `contabil_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Arquivo CSV exportado com sucesso!', 'success');
+        }
+
+        // ===== GENERATE REPORT =====
+        function generateReport() {
+            const monthInput = document.getElementById('reportMonth').value;
+            let filtered = transactions;
+
+            if (monthInput) {
+                filtered = transactions.filter(t => t.data.startsWith(monthInput));
+            }
+
+            const receitas = filtered.filter(t => t.tipo === 'receita');
+            const despesas = filtered.filter(t => t.tipo === 'despesa');
+            const totalRec = receitas.reduce((s, t) => s + t.valor, 0);
+            const totalDesp = despesas.reduce((s, t) => s + t.valor, 0);
+            const saldoVal = totalRec - totalDesp;
+
+            // Summary
+            const summaryEl = document.getElementById('reportSummary');
+            summaryEl.innerHTML = `
+                <div class="summary-card receitas">
+                    <div class="card-icon">📈</div>
+                    <div class="card-label">Receitas do Período</div>
+                    <div class="card-value">${formatMoney(totalRec)}</div>
+                </div>
+                <div class="summary-card despesas">
+                    <div class="card-icon">📉</div>
+                    <div class="card-label">Despesas do Período</div>
+                    <div class="card-value">${formatMoney(totalDesp)}</div>
+                </div>
+                <div class="summary-card saldo">
+                    <div class="card-icon">💎</div>
+                    <div class="card-label">Saldo do Período</div>
+                    <div class="card-value">${formatMoney(saldoVal)}</div>
+                </div>
+            `;
+
+            // Category breakdown
+            const gridEl = document.getElementById('reportGrid');
+            const catRec = {};
+            const catDesp = {};
+            receitas.forEach(t => { catRec[t.categoria] = (catRec[t.categoria] || 0) + t.valor; });
+            despesas.forEach(t => { catDesp[t.categoria] = (catDesp[t.categoria] || 0) + t.valor; });
+
+            const maxCat = Math.max(
+                ...Object.values(catRec),
+                ...Object.values(catDesp),
+                1
+            );
+
+            let recHTML = '<h3>📈 Receitas por Categoria</h3>';
+            if (Object.keys(catRec).length === 0) {
+                recHTML += '<p style="color: var(--text-secondary); font-size: 14px;">Nenhuma receita no período</p>';
+            } else {
+                Object.entries(catRec).sort((a, b) => b[1] - a[1]).forEach(([cat, val]) => {
+                    const pct = totalRec > 0 ? (val / totalRec * 100).toFixed(1) : 0;
+                    recHTML += `
+                        <div class="report-row">
+                            <div style="flex:1">
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>${cat}</span>
+                                    <span style="color: var(--accent-green); font-weight: 700;">${formatMoney(val)} (${pct}%)</span>
+                                </div>
+                                <div class="report-bar" style="width: ${(val / maxCat * 100)}%; background: var(--accent-green);"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            let despHTML = '<h3>📉 Despesas por Categoria</h3>';
+            if (Object.keys(catDesp).length === 0) {
+                despHTML += '<p style="color: var(--text-secondary); font-size: 14px;">Nenhuma despesa no período</p>';
+            } else {
+                Object.entries(catDesp).sort((a, b) => b[1] - a[1]).forEach(([cat, val]) => {
+                    const pct = totalDesp > 0 ? (val / totalDesp * 100).toFixed(1) : 0;
+                    despHTML += `
+                        <div class="report-row">
+                            <div style="flex:1">
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span>${cat}</span>
+                                    <span style="color: var(--accent-red); font-weight: 700;">${formatMoney(val)} (${pct}%)</span>
+                                </div>
+                                <div class="report-bar" style="width: ${(val / maxCat * 100)}%; background: var(--accent-red);"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Top transactions
+            const topAll = [...filtered].sort((a, b) => b.valor - a.valor).slice(0, 5);
+            let topHTML = '<h3>🏆 Maiores Transações</h3>';
+            if (topAll.length === 0) {
+                topHTML += '<p style="color: var(--text-secondary); font-size: 14px;">Nenhuma transação no período</p>';
+            } else {
+                topAll.forEach((t, i) => {
+                    topHTML += `
+                        <div class="report-row">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span style="color: var(--accent-yellow); font-weight: 800;">#${i + 1}</span>
+                                <div>
+                                    <div style="font-weight: 600;">${t.descricao}</div>
+                                    <div style="font-size: 12px; color: var(--text-secondary);">${t.categoria} • ${formatDate(t.data)}</div>
+                                </div>
+                            </div>
+                            <span style="font-weight: 700; color: ${t.tipo === 'receita' ? 'var(--accent-green)' : 'var(--accent-red)'};">
+                                ${formatMoney(t.valor)}
+                            </span>
+                        </div>
+                    `;
+                });
+            }
+
+            gridEl.innerHTML = `
+                <div class="report-card">${recHTML}</div>
+                <div class="report-card">${despHTML}</div>
+                <div class="report-card">${topHTML}</div>
+            `;
+        }
+
+        // ===== TOAST =====
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+            toast.innerHTML = `${icons[type] || ''} ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ===== KEYBOARD SHORTCUTS =====
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // ===== START =====
+        init();
+    </script>
+</body>
+</html>
